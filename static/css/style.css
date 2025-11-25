@@ -1,0 +1,259 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body, html {
+    font-family: 'Arial', sans-serif;
+    background-color: #f7f9fc;
+    color: #111;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 40px;
+    background-color: #f2f5fa;
+    flex-wrap: wrap;
+}
+
+.logos {
+    display: flex;
+    align-items: center;
+    margin-bottom: 5px;
+}
+
+.uni-logo {
+    height: 60px;
+    margin-right: 20px;
+}
+
+.anwb-logo {
+    height: 40px;
+}
+
+nav {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+}
+
+#lang-switcher {
+    background: #ffffff;
+    border: 1px solid #e0e0e0;
+    border-radius: 4px;
+    padding: 6px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: #4a4a4a;
+    min-width: 80px;
+    text-align: center;
+    height: 28px;
+}
+
+#lang-switcher:hover {
+    border-color: #c0c0c0;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+
+#lang-switcher:focus {
+    outline: none;
+    border-color: #007bff;
+    box-shadow: 0 0 0 2px rgba(0,123,255,0.25);
+}
+
+#lang-switcher option {
+    padding: 6px;
+    background: #ffffff;
+    color: #4a4a4a;
+}
+
+#lang-switcher option:hover {
+    background: #f0f0f0;
+    color: #2a2a2a;
+}
+
+nav span {
+    font-weight: normal;
+    cursor: pointer;
+}
+
+nav .nav-btn {
+    padding: 14px 32px;
+    border: 2px solid #ddd;
+    border-radius: 40px;
+    background: white;
+    font-weight: normal;
+    text-decoration: none;
+    color: #111;
+    cursor: pointer;
+    transition: background 0.2s, box-shadow 0.2s;
+}
+
+nav .nav-btn:hover {
+    background-color: #f0f0f0;
+    box-shadow: 0 0 6px rgba(0,0,0,0.1);
+}
+
+
+/* Hero section */
+.hero {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(to right, #B0DFEF, #AFAFAF);
+    padding: 20px 4%;
+    border-radius: 20px;
+    margin: 20px 4%;
+    flex-wrap: wrap;
+    max-height: calc(100vh - 100px);
+    overflow-y: hidden;
+}
+
+.hero-content {
+    flex: 1 1 45%;
+    margin-right: 2%;
+}
+
+.hero-content h5 {
+    font-size: 1rem;
+    color: #000;
+    margin-bottom: 10px;
+}
+
+.hero-content h1 {
+    font-size: 3vw;
+    margin-bottom: 20px;
+}
+
+.hero-content p {
+    font-size: 1rem;
+    color: #000;
+    margin-bottom: 20px;
+    max-width: 90%;
+}
+
+.input-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 600px;
+    background: #e7f3ff; 
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    height: 50px;
+    padding: 0;
+    box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+    transition: background 0.3s, box-shadow 0.3s;
+}
+
+.input-wrapper:focus-within {
+    background: #d6ecff;
+    box-shadow: 0 0 10px #0077ff;
+}
+
+.input-wrapper input {
+    flex: 1;
+    padding: 12px 20px;
+    border: none;
+    outline: none;
+    font-size: 1rem;
+    border-radius: 999px;
+    background: transparent;
+    color: #000;
+}
+
+.input-wrapper button {
+    position: absolute;
+    right: 5px;
+    height: 40px;
+    padding: 0 20px;
+    background-color: #111;
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.error-msg {
+    color: red;
+    margin-top: 10px;
+    display: none;
+}
+
+.input-wrapper {
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    backdrop-filter: blur(10px);
+}
+
+.hero-image {
+    flex: 1 1 45%;
+    text-align: center;
+}
+
+.hero-image img {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+}
+
+@media (max-width: 1024px) {
+    .hero {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+
+    .hero-content {
+        margin-right: 0;
+        margin-bottom: 30px;
+    }
+
+    .input-wrapper {
+        flex-direction: column;
+        height: auto;
+        padding: 10px;
+    }
+
+    .input-wrapper input,
+    .input-wrapper button {
+        width: 100%;
+        margin: 5px 0;
+    }
+
+    .input-wrapper button {
+        position: relative;
+        right: auto;
+    }
+}
+
+@media (max-width: 600px) {
+    header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    nav {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+    }
+
+    .hero-content h1 {
+        font-size: 2rem;
+    }
+
+    .hero-content p {
+        font-size: 0.95rem;
+    }
+}

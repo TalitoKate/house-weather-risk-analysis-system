@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title data-i18n="title">Insure Properties</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <script src="https://unpkg.com/i18next@23.4.6/i18next.min.js"></script>
+  <script src="/static/js/translations.js"></script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const lang = localStorage.getItem("lang") || "en";
+        
+      i18next.init({
+        lng: lang,
+        fallbackLng: "en",
+        resources: resources
+      }, function () {
+        updateContent();
+        document.getElementById("lang-switcher").value = lang; // sync toggle
+      });
+
+      function updateContent() {
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          el.textContent = i18next.t(el.getAttribute('data-i18n'));
+        });
+
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+          el.placeholder = i18next.t(el.getAttribute('data-i18n-placeholder'));
+        });
+      }
+
+      const langSwitcher = document.getElementById("lang-switcher");
+      langSwitcher.addEventListener("change", e => {
+        const selectedLang = e.target.value;
+        i18next.changeLanguage(selectedLang, () => {
+          localStorage.setItem("lang", selectedLang);
+          updateContent();
+        });
+      });
+    });
+  </script>  
+</head>
+<body>
+<header>
+  <div class="logos">
+    <img src="/static/img/unigarant.png" alt="Unigarant Logo" class="uni-logo"/>
+    <img src="/static/img/anwb.png" alt="ANWB Logo" class="anwb-logo" />
+  </div>
+  <nav>
+    <a href="https://www.unigarant.nl" class="nav-btn" data-i18n="navOther">Other services</a>
+    <a href="https://www.unigarant.nl/contact/" class="nav-btn" data-i18n="navContact">Contact us</a>
+    <select id="lang-switcher">
+      <option value="en">English</option>
+      <option value="nl">Nederlands</option>
+    </select>
+  </nav>
+</header>
+
+<main class="hero">
+  <div class="hero-content">
+    <h5 data-i18n="subtitle">House Weather Risk Analysis System</h5>
+    <h1 data-i18n="title">Insure<br>Properties</h1>
+    <p data-i18n="instruction">Search the property by its street name, number and zip code...</p>
+
+    <div class="error-container">
+      <p id="error-msg" class="error-msg" data-i18n="defaultError">Please enter a valid address.</p>
+    </div>
+
+    <div class="input-wrapper">
+      <input type="text" id="address-input" data-i18n-placeholder="inputPlaceholder" placeholder="Ex: De Ruijterkade 99, Amsterdam, 1011AB"/>
+      <button id="analyse-btn" data-i18n="analyse">Analyse</button>
+    </div>
+  </div>
+  <div class="hero-image">
+    <img src="/static/img/houses.png" alt="Dutch houses"/>
+  </div>
+</main>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const analyseBtn = document.getElementById("analyse-btn");
+    const input = document.getElementById("address-input");
+    const errorMsg = document.getElementById("error-msg");
+
+    function validateAddress() {
+      const address = input.value.trim();
+      errorMsg.style.display = "none";
+      if (!address) {
+        errorMsg.textContent = i18next.t("defaultError");
+        errorMsg.style.display = "block";
+        return;
+      }
+
+      analyseBtn.disabled = true;
+      analyseBtn.textContent = i18next.t("validating");
+
+      fetch("/api/v1/address/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ address })
+      })
+      .then(res => {
+        if (!res.ok) throw new Error("Network error");
+        return res.json();
+      })
+      .then(data => {
+        if (data.success) {
+          window.location.href = `/analysis_page?address=${encodeURIComponent(address)}`;
+        } else {
+          errorMsg.textContent = data.message || i18next.t("defaultError");
+          errorMsg.style.display = "block";
+        }
+      })
+      .catch(() => {
+        errorMsg.textContent = i18next.t("defaultError");
+        errorMsg.style.display = "block";
+      })
+      .finally(() => {
+        analyseBtn.disabled = false;
+        analyseBtn.textContent = i18next.t("analyse");
+      });
+    }
+
+    analyseBtn.addEventListener("click", validateAddress);
+    input.addEventListener("keypress", e => {
+      if (e.key === "Enter") validateAddress();
+    });
+  });
+</script>
+</body>
+</html>

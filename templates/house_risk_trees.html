@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tree Risk Analysis</title>
+
+  <link rel="stylesheet" href="/static/css/style_house_risk_page.css" />
+  <script src="https://maps.googleapis.com/maps/api/js?key={{ GOOGLE_MAPS_API_KEY }}&libraries=places"></script>
+  <script src="/static/js/street-view.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://unpkg.com/i18next@23.4.6/i18next.min.js"></script>
+  <script src="/static/js/translations.js"></script>
+</head>
+<body>
+<header>
+  <div class="logos">
+    <img src="/static/img/unigarant.png" alt="Unigarant Logo" class="uni-logo"/>
+    <img src="/static/img/anwb.png" alt="ANWB Logo" class="anwb-logo" />
+  </div>
+  <nav>
+    <a href="https://www.unigarant.nl" class="nav-btn" data-i18n="navOther">Other services</a>
+    <a href="https://www.unigarant.nl/contact/" class="nav-btn" data-i18n="navContact">Contact us</a>
+    <select id="lang-switcher">
+      <option value="en">English</option>
+      <option value="nl">Nederlands</option>
+    </select>
+  </nav>
+</header>
+<main class="analysis-container" id="export-content">
+  <div class="left-panel">
+    <h2 id="addressHeading">{{ address }}</h2>
+    <div id="street-view" style="height: 400px;"></div>
+  </div>
+  <div class="right-panel">
+    <h2 data-i18n="propertyRisk">Property Risk Score</h2>
+    <div class="score-container">
+      <div class="score-bar">
+        <div class="score-fill" id="overallFill"></div>
+      </div>
+      <span class="score-text" id="overallScore">{{ overall_risk|default('0')|int }}/100</span>
+    </div>
+    <h3 data-i18n="treeRisk">Tree Risk Probability</h3>
+    <div class="score-container">
+      <div class="score-bar">
+        <div class="score-fill" id="treeFill"></div>
+      </div>
+      <span class="score-text" id="treeScore">{{ tree_risk|default('0')|int }}/100</span>
+    </div>
+
+    <h3 data-i18n="stormRisk">Storm Risk Probability</h3>
+    <div class="score-container">
+      <div class="score-bar">
+        <div class="score-fill" id="stormFill"></div>
+      </div>
+      <span class="score-text" id="stormScore">{{ storm_risk|default('0')|int }}/100</span>
+    </div>
+
+    <div id="advice-container"></div>
+
+    <div class="icon-bar">
+      <img src="/static/img/print.png" alt="Print" class="icon-btn" />
+      <img src="/static/img/send.png" alt="Email" class="icon-btn" id="triggerEmail" />
+      <img src="/static/img/download.png" alt="Download" id="downloadPdfBtn" class="icon-btn" />
+    </div>
+    <div id="emailInputContainer" class="email-form">
+      <input type="email" id="recipientEmail" data-i18n-placeholder="enterEmail" placeholder="Enter email address" />
+      <button id="sendEmailNow" data-i18n="send">Send</button>
+    </div>
+    <div id="email-status" class="status-message"></div>
+  </div>
+</main>
+<script>
+  let tree = 0;
+  
+  window.addEventListener("DOMContentLoaded", () => {
+    console.log("DOM Content Loaded");
+    const lang = localStorage.getItem("lang") || "en";
+  
+    i18next.init({
+      lng: lang,
+      fallbackLng: "en",
+      resources: resources
+    }, function () {
+      console.log("i18next initialized");
+      updateContent();
+      document.getElementById("lang-switcher").value = lang;
+    });
+  
+    initializeStreetView("{{ lat }}", "{{ lon }}");
+  
+    // Parse risk scores as floats to preserve decimal places
+    const overall = parseFloat("{{ overall_risk }}") || 0;
+    tree = parseFloat("{{ tree_risk }}") || 0;
+    const storm = parseFloat("{{ storm_risk }}") || 0;
+  
+    // Round to nearest integer for display
+    const overallDisplay = Math.round(overall);
+    const treeDisplay = Math.round(tree);
+    const stormDisplay = Math.round(storm);
+      
+    const overallFill = document.getElementById("overallFill");
+    const treeFill = document.getElementById("treeFill");
+    const stormFill = document.getElementById("stormFill");
+      
+    console.log("DOM Elements:", {
+      overallFill: !!overallFill,
+      treeFill: !!treeFill,
+      stormFill: !!stormFill
+    });
+  
+    if (overallFill) {
+      overallFill.style.width = `${overallDisplay}%`;
+      assignColorClass(overallFill, overallDisplay);
+    }
+    if (treeFill) {
+      treeFill.style.width = `${treeDisplay}%`;
+      assignColorClass(treeFill, treeDisplay);
+    }
+    if (stormFill) {
+      stormFill.style.width = `${stormDisplay}%`;
+      assignColorClass(stormFill, stormDisplay);
+    }
+    
+    insertAdvice(tree);
+
+    document.getElementById("lang-switcher").addEventListener("change", e => {
+      const selectedLang = e.target.value;
+      i18next.changeLanguage(selectedLang, () => {
+        localStorage.setItem("lang", selectedLang);
+        updateContent();
+        insertAdvice(tree);
+      });
+    });
+  
+    function assignColorClass(el, score) {
+      if (!el) return;
+      if (score > 75) el.classList.add("red");
+      else if (score > 50) el.classList.add("orange");
+      else if (score > 25) el.classList.add("blue");
+      else el.classList.add("green");
+    }
+  
+    function updateContent() {
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        el.textContent = i18next.t(key);
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const key = el.getAttribute('data-i18n-placeholder');
+        el.placeholder = i18next.t(key);
+      });
+    }
+  
+    function insertAdvice(tree) {
+      const container = document.getElementById("advice-container");
+      if (!container) return;
+      let html = "";
+  
+      if (tree > 75) {
+        html = `
+          <h3 data-i18n="treeRiskOverview"></h3>
+          <table class="risk-table">
+            <tr><td data-i18n="treeCount"></td><td data-i18n="high"></td></tr>
+            <tr><td data-i18n="windZone"></td><td data-i18n="extreme"></td></tr>
+          </table>
+          <h4 data-i18n="stormRiskAnalysis"></h4>
+          <ul class="risk-list">
+            <li>🚨 <span data-i18n="roofDanger"></span></li>
+            <li>🚪 <span data-i18n="exitBlocked"></span></li>
+            <li>⚡ <span data-i18n="fallingTrees"></span></li>
+          </ul>
+          <h4 data-i18n="adviceToReduceRisk"></h4>
+          <ul class="risk-list">
+            <li>🔧 <span data-i18n="removeTrees"></span></li>
+            <li>🌳 <span data-i18n="treeTrimming"></span></li>
+            <li>📋 <span data-i18n="structuralInspection"></span></li>
+          </ul>`;
+      } else if (tree > 50) {
+        html = `
+          <h3 data-i18n="treeRiskOverview"></h3>
+          <table class="risk-table">
+            <tr><td data-i18n="treeCount"></td><td data-i18n="moderate"></td></tr>
+            <tr><td data-i18n="windZone"></td><td data-i18n="high"></td></tr>
+          </table>
+          <h4 data-i18n="stormRiskAnalysis"></h4>
+          <ul class="risk-list">
+            <li>🌬️ <span data-i18n="strongWinds"></span></li>
+            <li>🏠 <span data-i18n="roofRisk"></span></li>
+          </ul>
+          <h4 data-i18n="adviceToReduceRisk"></h4>
+          <ul class="risk-list">
+            <li>🌲 <span data-i18n="trimBranches"></span></li>
+            <li>🔍 <span data-i18n="annualInspections"></span></li>
+          </ul>`;
+      } else if (tree > 25) {
+        html = `
+          <h3 data-i18n="treeRiskOverview"></h3>
+          <table class="risk-table">
+            <tr><td data-i18n="treeProximity"></td><td data-i18n="low"></td></tr>
+            <tr><td data-i18n="windImpact"></td><td data-i18n="medium"></td></tr>
+          </table>
+          <h4 data-i18n="stormRiskAnalysis"></h4>
+          <ul class="risk-list">
+            <li>🪟 <span data-i18n="windowBranchRisk"></span></li>
+          </ul>
+          <h4 data-i18n="adviceToReduceRisk"></h4>
+          <ul class="risk-list">
+            <li>✂️ <span data-i18n="pruneBranches"></span></li>
+            <li>🗂️ <span data-i18n="recordChecks"></span></li>
+          </ul>`;
+      } else {
+        html = `
+          <h3 data-i18n="treeRiskOverview"></h3>
+          <table class="risk-table">
+            <tr><td data-i18n="treeProximity"></td><td data-i18n="minimal"></td></tr>
+            <tr><td data-i18n="historicalImpact"></td><td data-i18n="negligible"></td></tr>
+          </table>
+          <h4 data-i18n="stormRiskAnalysis"></h4>
+          <ul class="risk-list">
+            <li>✅ <span data-i18n="noTreeRisks"></span></li>
+          </ul>
+          <h4 data-i18n="adviceToReduceRisk"></h4>
+          <ul class="risk-list">
+            <li>🌿 <span data-i18n="yardHealth"></span></li>
+            <li>👀 <span data-i18n="monitorChanges"></span></li>
+          </ul>`;
+      }
+  
+      container.innerHTML = html;
+      updateContent();
+    }
+  
+    const statusBox = document.getElementById("email-status");
+    const emailInputContainer = document.getElementById("emailInputContainer");
+    const recipientInput = document.getElementById("recipientEmail");
+  
+    function showStatus(key, isSuccess) {
+      const message = i18next.t(key);
+      statusBox.style.display = "block";
+      statusBox.className = "status-message " + (isSuccess ? "status-success" : "status-error");
+      statusBox.innerText = message;
+      setTimeout(() => { statusBox.style.display = "none"; }, 5000);
+    }
+  
+    function exportStyledPDF(save = true, callback = null) {
+      const element = document.querySelector(".right-panel");
+      const opt = {
+        margin: [0.5, 0.3, 0.5, 0.3],
+        filename: 'risk_overview.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { 
+          scale: 2,
+          useCORS: true,
+          logging: true,
+          dpi: 192,
+          letterRendering: true
+        },
+        jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+      };
+      const originalDisplay = element.style.display;
+      element.style.display = "block";
+      const action = save
+        ? html2pdf().set(opt).from(element).save()
+        : html2pdf().set(opt).from(element).outputPdf('datauristring');
+      action.then(result => {
+        element.style.display = originalDisplay;
+        if (!save && callback) callback(result.split(',')[1]);
+        if (save) showStatus("✅ PDF downloaded successfully!", true);
+      }).catch(() => {
+        element.style.display = originalDisplay;
+        showStatus("❌ Failed to generate PDF.", false);
+      });
+    }
+  
+    document.getElementById('downloadPdfBtn').addEventListener('click', () => exportStyledPDF(true));
+  
+    document.getElementById('triggerEmail').addEventListener('click', () => {
+      emailInputContainer.style.display = 'block';
+    });
+  
+    recipientInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('sendEmailNow').click();
+      }
+    });
+  
+    document.getElementById('sendEmailNow').addEventListener('click', () => {
+      const recipient = recipientInput.value.trim();
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  
+      if (!emailRegex.test(recipient)) {
+        showStatus("invalidEmail", false);
+        return;
+      }
+  
+      const scoreText = document.getElementById('overallScore')?.innerText || '';
+      const address = document.getElementById('addressHeading')?.innerText || '';
+  
+      exportStyledPDF(false, (base64) => {
+        fetch('/api/v1/send_email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ address, score: scoreText, pdf: base64, to: recipient })
+        })
+          .then(res => res.json())
+          .then(data => {
+            if (data.success) showStatus("emailSuccess", true);
+            else showStatus("emailFail", false);
+          })
+          .catch(err => {
+            console.error(err);
+            showStatus("emailError", false);
+          });
+      });
+    });
+  
+    document.querySelector('img[alt="Print"]').addEventListener('click', () => {
+      window.print();
+      showStatus("printOpened", true);
+    });
+  });
+  </script>  
+</body>
+</html>
